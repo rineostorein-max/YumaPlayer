@@ -9,6 +9,7 @@ def patch(name, edits):
         lines[a-1:b]=code.splitlines()
     p.write_text('\n'.join(lines)+'\n')
 patch("MainActivity",[
+(175,175,""),(309,309,""),(383,383,""),(734,734,""),(1313,1313,""),(3282,3285,"                    onSwitchChannel = {},"),
 (77,77,"import androidx.compose.material.icons.rounded.Settings"),
 (1442,1450,'''    val settingsLabel = stringResource(R.string.settings)
     val tabs = remember(homeLabel, searchLabel, libraryLabel, exploreLabel, settingsLabel) {
@@ -35,7 +36,9 @@ p=base/"MainActivity.kt"
 s=p.read_text().replace("webSession = WebSessionMode.SIGN_IN","Unit")
 assert "TAB_RADIO" not in s and "radioLabel" not in s
 p.write_text(s)
-patch("SettingsSheet",[(490,513,""),(2058,2118,""),(2146,2146,'                    append("Freedom Music v1.0.0  ")')])
+patch("SettingsSheet",[(490,513,""),(2086,2086,'''                        if (option == AppIcon.Default) {
+                            Icon(SfIcons.MusicNote, contentDescription = null, modifier = Modifier.size(68.dp))
+                        } else if (preview == null) {'''),(2146,2146,'                    append("Freedom Music v$version  ")')])
 patch("OnboardingScreen",[(177,177,"                        onFinish()"),(180,184,"                    else -> Unit"),(215,228,"")])
 patch("LibraryScreen",[(172,178,"")])
 patch("ListenTogetherScreen",[(473,482,"")])
@@ -57,4 +60,8 @@ logo=base64.b64decode('UklGRrIzAABXRUJQVlA4WAoAAAAgAAAA/wUA/wUASUNDUMgBAAAAAAHIA
 for p in res.glob("mipmap-*/ic_launcher*.webp"):p.write_bytes(logo)
 for p in res.glob("mipmap-*/ic_launcher*.xml"):
     p.unlink()
+main=(base/"MainActivity.kt").read_text()
+assert "TopBarAccountButton(" not in main and "webSession = WebSessionMode.SIGN_IN" not in main
+assert re.findall(r'BottomTab\((\w+)Label,',main)==["home","search","library","explore","settings"]
+assert "getBoolean(KEY_LIQUID_GLASS, true)" in (base/"data/settings/AppSettings.kt").read_text()
 print('Freedom Music Android UI ready')
