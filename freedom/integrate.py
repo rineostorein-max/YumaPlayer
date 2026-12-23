@@ -68,3 +68,17 @@ for file in Path('app/src').glob('*/res/values*/*.xml'):
     t=re.sub(r'(<string name="app_name(?:_debug|_canary)?"[^>]*>).*?</string>',r'\1Freedom Music</string>',s)
     if t!=s:file.write_text(t)
 print("Freedom Music: Echo transport linked")
+
+with (dest/"InnerTube.kt").open("a") as f:
+    f.write("\n@kotlinx.serialization.Serializable\nprivate data class PlaylistDeleteBody(val context: Context, val playlistId: String)\n")
+app.write_text(a.replace('"@string/app_name"', '"Freedom Music"'))
+for base in ('designsystem','core'):
+    for file in Path(base).glob('src/main/res/values*/*.xml'):
+        s=file.read_text()
+        t=re.sub(r'(<string name="app_name"[^>]*>).*?</string>',r'\1Freedom Music</string>',s)
+        if t!=s:file.write_text(t)
+# Keep the streaming route on Echo, including metered and cached playback plans.
+policy=Path('app/src/main/kotlin/re/muwmix/yuma/playback/resolvers/PlaybackSourcePolicy.kt')
+s=policy.read_text()
+s=s[:s.index('    val effective =')]+'    val effective = PlaybackSource.YT_MUSIC\n'+s[s.index('    val isSongCachingActive'):]
+policy.write_text(s)
