@@ -16,13 +16,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: rineostorein-max/BitChord
+          ref: 7fea3d11b6e76d142ff78ce36fd24034c820cac0
           path: source
           persist-credentials: false
-      - name: Check UI sources
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble Android
         working-directory: source
         run: |
-          git rev-parse HEAD
-          git grep -ilE 'liquidGlass|liquid_glass|BottomBar|BottomNav|onProfileClick|onSettingsClick|onLoginClick|onSignIn|YouTubeLogin|Tab.Radio|Route.Radio|Destination.Radio' -- 'app/src/main/*.kt' 'sharedUi/src/*.kt' | head -150
-          find app/src/main/res -iname '*launcher*'
-          grep -E 'label=|icon=|roundIcon' app/src/main/AndroidManifest.xml
-          grep -E 'VersionName|VersionCode' build.gradle.kts
+          python3 ../freedom-ui/prepare.py
+          git diff --stat
+          bash gradlew :app:assembleProdDebug --max-workers=3 --continue
+          find app/build/outputs/apk -name '*.apk'
+          cp "$(find app/build/outputs/apk -iname '*arm64*.apk' | head -1)" ../Freedom-Music-v1.0.0.apk
+          sdk=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$sdk/apksigner" verify --verbose ../Freedom-Music-v1.0.0.apk
+          "$sdk/aapt" dump badging ../Freedom-Music-v1.0.0.apk | grep -E '^package:|^application-label:|^native-code:'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freedom-Music-v1
+          path: Freedom-Music-v1.0.0.apk
+          if-no-files-found: error
