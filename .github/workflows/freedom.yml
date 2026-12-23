@@ -1,0 +1,40 @@
+name: Freedom Music Android
+on:
+  push:
+    branches: [freedom-music/integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: freedom-integration
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: rineostorein-max/Echo-Music
+          ref: freedom-music/integration
+          path: echo-src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble integrated app
+        run: |
+          python3 freedom/integrate.py
+          bash gradlew :app:assembleFossMobileArm64Debug --stacktrace
+          cp $(find app/build/outputs/apk -name '*.apk' | head -1) Freedom-Music.apk
+          unzip -tq Freedom-Music.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freedom-Music
+          path: Freedom-Music.apk
+          if-no-files-found: error
